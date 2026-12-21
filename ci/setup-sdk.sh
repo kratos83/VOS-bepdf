@@ -25,6 +25,15 @@ for v in "$runtime" "$dev" "$data"; do
 done
 
 apt-get update
+# The V\OS repo ships its own libsdl2-2.0-0 (a libsdl3 shim) that needs a
+# libsdl3-0 the repo does not publish, and its higher version wins over
+# Debian's. Linking only needs the plain Debian libsdl2, so pin it there.
+cat > /etc/apt/preferences.d/vos-sdl2-from-debian <<'PREF'
+Package: libsdl2-2.0-0
+Pin: release o=Debian
+Pin-Priority: 1001
+PREF
+apt-get update
 # Runtime libraries libbe.so & co. link against, from the vos package's own
 # Depends (fonts, bluez, gstreamer plugins... are not needed to link).
 libs=$(dpkg-deb -f "$runtime" Depends \
