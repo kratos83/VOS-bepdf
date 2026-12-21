@@ -36,9 +36,23 @@ PREF
 apt-get update
 # Runtime libraries libbe.so & co. link against, from the vos package's own
 # Depends (fonts, bluez, gstreamer plugins... are not needed to link).
+#
+# A dependency can list alternatives (libicu76 | libicu78) and can name a
+# virtual package (libasound2). Take the first alternative this system can
+# actually install; a virtual one is skipped, its provider comes in with
+# the other libraries.
 libs=$(dpkg-deb -f "$runtime" Depends \
-    | tr ',' '\n' | sed 's/([^)]*)//g; s/|.*//; s/ //g' \
-    | grep '^lib' | sort -u)
+    | tr ',' '\n' | sed 's/([^)]*)//g; s/ //g' | grep '^lib' \
+    | while read -r group; do
+        for p in $(printf '%s' "$group" | tr '|' ' '); do
+            cand=$(apt-cache policy "$p" 2>/dev/null | sed -n 's/^  Candidate: //p')
+            if [ -n "$cand" ] && [ "$cand" != "(none)" ]; then
+                echo "$p"
+                break
+            fi
+        done
+    done | sort -u)
+echo "setup-sdk: runtime libraries: $libs"
 apt-get install -y --no-install-recommends \
     build-essential cmake ninja-build pkg-config attr dpkg-dev \
     libfreetype-dev libicu-dev libnm0 libsystemd0 \
