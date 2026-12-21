@@ -65,10 +65,10 @@ release with both debs once both builds have succeeded:
 git tag v2.1.4 && git push origin v2.1.4
 ```
 
-The job runs in `debian:trixie`:
+The job runs in `debian:testing`, the base the `testing-nightly` packages are built on (their libbe.so needs ICU 78 and glibc 2.43, which trixie does not have):
 
 1. `ci/fetch-sdk-apt.sh`: adds `https://repo.v-os.dev` (key fingerprint
-   pinned), suite `trixie-nightly`, and downloads `vos`, `vos-dev` and
+   pinned), suite `testing-nightly`, and downloads `vos`, `vos-dev` and
    `vos-data`, checking each file against the SHA256 of the signed index (the
    amd64 files are published under `pool/pool/`, which the script knows);
 2. unpacks them with `ci/setup-sdk.sh` (the same script the Dockerfile uses; no

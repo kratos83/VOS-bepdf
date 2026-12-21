@@ -1,5 +1,5 @@
 #!/bin/sh
-# Turn a Debian trixie system into a V\OS build host without installing V\OS.
+# Turn a Debian testing system into a V\OS build host without installing V\OS.
 #
 #   ci/setup-sdk.sh <dir with the vos, vos-dev and vos-data debs>
 #
@@ -44,7 +44,7 @@ apt-get install -y --no-install-recommends \
     libfreetype-dev libicu-dev libnm0 libsystemd0 \
     libgstreamer-plugins-base1.0-0 $libs
 
-# /bin and /lib are symlinks on trixie: keep them.
+# /bin and /lib are symlinks on Debian: keep them.
 for d in "$runtime" "$dev" "$data"; do
     dpkg-deb --fsys-tarfile "$d" | tar -C / --keep-directory-symlink -xf -
 done

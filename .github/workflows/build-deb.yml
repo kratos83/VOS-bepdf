@@ -9,7 +9,7 @@ on:
     inputs:
       vos_suite:
         description: V\OS apt suite to take the SDK from
-        default: trixie-nightly
+        default: testing-nightly
       vitruvian_ref:
         description: Vitruvian ref to build the host tools from
         default: master
@@ -38,7 +38,7 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
-    container: debian:trixie
+    container: debian:testing
     steps:
       - name: Base tools
         run: |
