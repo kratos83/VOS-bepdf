@@ -20,7 +20,7 @@ permissions:
 env:
   VOS_REPO_URL: https://repo.v-os.dev
   # Fingerprint Vitruvian's own CI pins; the key is refused if it differs.
-  VOS_REPO_KEY_FPR: 8276B9B78A0853D17CB0CB0E9B50324D1D38BE53
+  VOS_REPO_KEY_FPR: C2FABDFD3CE9E1E4651D0E7431A982E096278A74
   VOS_REPO_SUITE: ${{ inputs.vos_suite || vars.VOS_REPO_SUITE || 'trixie-nightly' }}
   VITRUVIAN_REF: ${{ inputs.vitruvian_ref || vars.VITRUVIAN_REF || 'master' }}
 

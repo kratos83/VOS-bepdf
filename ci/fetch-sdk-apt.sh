@@ -16,7 +16,7 @@ set -eu
 SUITE="${1:?apt suite}"
 OUT="${2:?output dir}"
 URL="${VOS_REPO_URL:-https://repo.v-os.dev}"
-FPR="${VOS_REPO_KEY_FPR:-8276B9B78A0853D17CB0CB0E9B50324D1D38BE53}"
+FPR="${VOS_REPO_KEY_FPR:-C2FABDFD3CE9E1E4651D0E7431A982E096278A74}"
 KEY=/etc/apt/keyrings/vitruvian-archive-keyring.asc
 
 install -d -m 755 /etc/apt/keyrings /etc/apt/sources.list.d

@@ -1,6 +1,6 @@
 # BePDF for V\OS
 
-BePDF 2.1.4, a PDF reader based on xpdf 4.0, ported to V\OS (Vitruvian) and
+BePDF 2.1.6, a PDF reader based on xpdf 4.0, ported to V\OS (Vitruvian) and
 packaged as `vos-bepdf`. It lives outside the Vitruvian tree: it builds
 against an installed `vos-dev` and installs into `/system` like any other
 V\OS application.
