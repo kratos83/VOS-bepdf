@@ -21,7 +21,10 @@
  */
 
 // BeOS
+#include <Bitmap.h>
+#include <Message.h>
 #include <PrintJob.h>
+#include <View.h>
 // xpdf
 #include <Object.h>
 #include <Gfx.h>
@@ -37,6 +40,110 @@
 	based up Be sample code in "Be Newsletter Volume 2, Issue 18 -- May 6, 1998"
 */
 
+// The page setup of V\OS shows a page in its preview when the settings carry
+// it as archived bitmaps: upright, and turned a quarter for a sheet of the
+// other orientation.
+static const char* kPreviewPage = "preview_page";
+static const char* kPreviewPageRotated = "preview_page_rotated";
+static const float kPreviewSide = 360.0f;
+
+
+// A copy of the page that is at most kPreviewSide on its long side.
+static BBitmap*
+ScaledPage(const BBitmap* source)
+{
+	BRect bounds = source->Bounds();
+	float width = bounds.Width() + 1;
+	float height = bounds.Height() + 1;
+	float scale = kPreviewSide / (width > height ? width : height);
+	if (scale > 1.0f)
+		scale = 1.0f;
+
+	int32 scaledWidth = (int32)(width * scale);
+	int32 scaledHeight = (int32)(height * scale);
+	if (scaledWidth < 1)
+		scaledWidth = 1;
+	if (scaledHeight < 1)
+		scaledHeight = 1;
+
+	BBitmap* page = new BBitmap(BRect(0, 0, scaledWidth - 1, scaledHeight - 1),
+		B_RGB32, true);
+	if (page->InitCheck() != B_OK || !page->IsValid()) {
+		delete page;
+		return NULL;
+	}
+
+	BView* view = new BView(page->Bounds(), "scale", B_FOLLOW_NONE, 0);
+	page->AddChild(view);
+	if (page->Lock()) {
+		view->SetHighColor(255, 255, 255);
+		view->FillRect(view->Bounds());
+		view->DrawBitmap(source, bounds, view->Bounds(),
+			B_FILTER_BITMAP_BILINEAR);
+		view->Sync();
+		page->Unlock();
+	}
+	page->RemoveChild(view);
+	delete view;
+	return page;
+}
+
+
+// The page turned a quarter clockwise.
+static BBitmap*
+TurnedPage(const BBitmap* page)
+{
+	int32 width = (int32)page->Bounds().Width() + 1;
+	int32 height = (int32)page->Bounds().Height() + 1;
+
+	BBitmap* turned = new BBitmap(BRect(0, 0, height - 1, width - 1), B_RGB32);
+	if (turned->InitCheck() != B_OK) {
+		delete turned;
+		return NULL;
+	}
+
+	const uint8* from = (const uint8*)page->Bits();
+	uint8* to = (uint8*)turned->Bits();
+	for (int32 y = 0; y < height; y++) {
+		const uint32* row = (const uint32*)(from + y * page->BytesPerRow());
+		for (int32 x = 0; x < width; x++) {
+			// The pixel at (x, y) goes to (height - 1 - y, x).
+			uint32* target = (uint32*)(to
+				+ x * turned->BytesPerRow()) + (height - 1 - y);
+			*target = row[x];
+		}
+	}
+	return turned;
+}
+
+
+// Puts the page in the settings, upright and turned.
+static void
+AddPagePreview(BMessage* settings, const BBitmap* source)
+{
+	settings->RemoveName(kPreviewPage);
+	settings->RemoveName(kPreviewPageRotated);
+	if (source == NULL || !source->IsValid())
+		return;
+
+	BBitmap* page = ScaledPage(source);
+	if (page == NULL)
+		return;
+	BBitmap* turned = TurnedPage(page);
+
+	BMessage archive;
+	if (page->Archive(&archive) == B_OK)
+		settings->AddMessage(kPreviewPage, &archive);
+	if (turned != NULL) {
+		BMessage turnedArchive;
+		if (turned->Archive(&turnedArchive) == B_OK)
+			settings->AddMessage(kPreviewPageRotated, &turnedArchive);
+	}
+	delete turned;
+	delete page;
+}
+
+
 status_t
 PDFView::PageSetup()
 {
@@ -44,11 +151,31 @@ PDFView::PageSetup()
 
 	BPrintJob  printJob(this->mTitle->String());
 
-
+	// Tell the page setup what the document looks like, so it can start in
+	// the right orientation and show the page in its preview.
+	BMessage settings;
 	if (mPrintSettings != NULL) {
 		/* page setup has already been run */
-		printJob.SetSettings(new BMessage(*mPrintSettings));
+		settings = *mPrintSettings;
 	}
+	if (mDoc != NULL && mCurrentPage >= 1
+		&& mCurrentPage <= mDoc->getNumPages()) {
+		float width = mDoc->getPageCropWidth(mCurrentPage);
+		float height = mDoc->getPageCropHeight(mCurrentPage);
+		if (mDoc->getPageRotate(mCurrentPage) == 90
+			|| mDoc->getPageRotate(mCurrentPage) == 270) {
+			float swap = width; width = height; height = swap;
+		}
+		if (mRotation == 90 || mRotation == 270) {
+			float swap = width; width = height; height = swap;
+		}
+		// 0 is portrait, 1 landscape; what was chosen before is kept.
+		int32 orientation;
+		if (settings.FindInt32("orientation", &orientation) != B_OK)
+			settings.AddInt32("orientation", width > height ? 1 : 0);
+	}
+	AddPagePreview(&settings, mBitmap);
+	printJob.SetSettings(new BMessage(settings));
 
 	result = printJob.ConfigPage();
 
@@ -56,6 +183,12 @@ PDFView::PageSetup()
 	
 		delete mPrintSettings;
 		mPrintSettings = printJob.Settings();
+		// The pictures were only for the dialog, they do not belong in the
+		// settings that are kept and used for printing.
+		if (mPrintSettings != NULL) {
+			mPrintSettings->RemoveName(kPreviewPage);
+			mPrintSettings->RemoveName(kPreviewPageRotated);
+		}
 	}
 
 	return result;

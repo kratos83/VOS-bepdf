@@ -1,2 +1,4 @@
 build/
 *.deb
+.vscode/
+RELEASE_NOTES.md
